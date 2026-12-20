@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thi trực tuyến - Toán 12</title>
+  <style>
+    :root {
+      --bg: #f4f6f9; --card: #ffffff; --text: #1f2937;
+      --muted: #6b7280; --primary: #2563eb; --danger: #dc2626; --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+
+    /* Màn hình đăng nhập & kết quả */
+    .center-box {
+      max-width: 440px; margin: 7vh auto; padding: 28px;
+      background: var(--card); border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,.08);
+    }
+    .center-box h1 { margin: 0 0 6px; font-size: 22px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .field input {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 15px;
+    }
+    .btn {
+      width: 100%; padding: 12px; border: none; border-radius: 8px;
+      background: var(--primary); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+    .note { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: 12px; }
+
+    /* Giao diện làm bài chia đôi màn hình */
+    .topbar {
+      position: sticky; top: 0; z-index: 20; height: 54px; padding: 0 16px;
+      background: #111827; color: #fff; display: flex; align-items: center; justify-content: space-between;
+    }
+    .timer {
+      font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 700;
+      padding: 4px 12px; border-radius: 6px; background: #1f2937;
+    }
+    .timer.low { background: var(--danger); }
+    .layout { display: grid; grid-template-columns: 1.35fr 1fr; height: calc(100vh - 54px); }
+    .pdf-pane { display: flex; flex-direction: column; border-right: 1px solid var(--border); background: #525659; }
+    .pdf-bar {
+      padding: 6px 12px; background: #374151; color: #e5e7eb; font-size: 13px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .pdf-bar a { color: #93c5fd; text-decoration: none; font-weight: 600; }
+    .pdf-pane iframe { flex: 1; width: 100%; border: none; background: #fff; }
+
+    .sheet-pane { overflow-y: auto; padding: 16px 20px 80px; background: var(--card); }
+    h2 { font-size: 15px; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--primary); }
+    .q-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 14px;
+    }
+    .opts { display: flex; gap: 6px; }
+    .opt input { display: none; }
+    .opt span {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 34px; height: 30px; padding: 0 8px;
+      border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .opt input:checked + span { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .p2-card { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; }
+    .p2-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .sa-input {
+      width: 140px; padding: 6px 10px; border: 1px solid #cbd5e1;
+      border-radius: 6px; font-size: 14px; text-align: right;
+    }
+    .error-msg { color: var(--danger); font-size: 13px; margin-top: 8px; }
+    .score-big { font-size: 40px; font-weight: 800; color: var(--primary); text-align: center; margin: 12px 0; }
+    .score-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin-bottom: 16px; }
+    .score-grid div { background: var(--bg); padding: 10px; border-radius: 8px; font-size: 13px; }
+    .score-grid b { display: block; font-size: 16px; margin-top: 2px; }
+
+    @media (max-width: 860px) {
+      .layout { display: block; height: auto; }
+      .pdf-pane { height: 55vh; border-right: none; border-bottom: 1px solid var(--border); }
+      .sheet-pane { padding: 14px 14px 40px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Màn hình 1: Nhập thông tin -->
+  <div id="introScreen" class="center-box">
+    <h1 id="introTitle">ĐỀ KIỂM TRA TOÁN 12</h1>
+    <p class="note" style="margin-top:0">Thời gian làm bài: <b id="introDuration"></b> phút · Gồm 3 phần (Trắc nghiệm, Đúng/Sai, Trả lời ngắn).</p>
+    <div class="field">
+      <label>Họ và tên</label>
+      <input id="inName" type="text" placeholder="Nguyễn Văn A" />
+    </div>
+    <div class="field">
+      <label>Lớp</label>
+      <input id="inClass" type="text" placeholder="12A1" />
+    </div>
+    <div class="field">
+      <label>Mã học sinh / Email / SĐT (dùng kiểm tra 1 lượt làm)</label>
+      <input id="inId" type="text" placeholder="VD: nguyenvana@gmail.com hoặc 0912..." />
+    </div>
+    <button class="btn" id="startBtn">Bắt đầu làm bài</button>
+    <div id="introErr" class="error-msg"></div>
+  </div>
+
+  <!-- Màn hình 2: Làm bài -->
+  <div id="examScreen" class="hidden">
+    <div class="topbar">
+      <div style="font-size:14px; font-weight:600" id="studentTag"></div>
+      <div class="timer" id="timer">90:00</div>
+    </div>
+    <div class="layout">
+      <div class="pdf-pane">
+        <div class="pdf-bar">
+          <span>Đề thi gốc (PDF)</span>
+          <a id="pdfOpenLink" href="./de.pdf" target="_blank" rel="noopener">Mở PDF tab mới ↗</a>
+        </div>
+        <iframe id="pdfFrame"></iframe>
+      </div>
+      <div class="sheet-pane">
+        <h2>PHẦN I. Trắc nghiệm 4 lựa chọn (12 câu)</h2>
+        <div id="p1Container"></div>
+
+        <h2>PHẦN II. Trắc nghiệm Đúng / Sai (4 câu)</h2>
+        <div id="p2Container"></div>
+
+        <h2>PHẦN III. Trả lời ngắn (6 câu)</h2>
+        <p class="note" style="margin:0 0 8px">Chỉ điền số, không ghi đơn vị. Số thập phân dùng dấu phẩy hoặc dấu chấm đều được.</p>
+        <div id="p3Container"></div>
+
+        <button class="btn" id="submitBtn" style="margin-top:20px">Nộp bài</button>
+        <div id="submitErr" class="error-msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Màn hình 3: Kết quả -->
+  <div id="resultScreen" class="center-box hidden">
+    <h1>Đã nộp bài thành công</h1>
+    <div id="scoreArea" class="hidden">
+      <div class="score-big" id="resTotal">0 / 10</div>
+      <div class="score-grid">
+        <div>Phần I<b id="resP1">0</b></div>
+        <div>Phần II<b id="resP2">0</b></div>
+        <div>Phần III<b id="resP3">0</b></div>
+      </div>
+    </div>
+    <p class="note" id="resNote" style="text-align:center"></p>
+  </div>
+
+  <script>
+    // ====== CHỈ CẦN SỬA 4 DÒNG NÀY CHO MỖI ĐỀ MỚI ======
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx13PJcxwepo3ftvZft_rrYCCfqomKKkdUJjVJaLu6MYBiMKhnFbvplBFOTuN7gyY9Wzw/exec';
+    const PDF_URL = './de.pdf'; // Hoặc dán link Google Drive dạng .../preview
+    const DURATION_MINUTES = 90;
+    const EXAM_TITLE = 'ĐỀ KIỂM TRA TOÁN 12';
+    // ====================================================
+
+    const STORE_KEY = 'exam_state_' + EXAM_TITLE;
+    let state = null;
+    let timerHandle = null;
+    let tabSwitches = 0;
+
+    document.getElementById('introTitle').textContent = EXAM_TITLE;
+    document.getElementById('introDuration').textContent = DURATION_MINUTES;
+    document.getElementById('pdfOpenLink').href = PDF_URL;
+
+    // Dựng phiếu trả lời Phần I, II, III
+    const p1El = document.getElementById('p1Container');
+    for (let i = 0; i < 12; i++) {
+      p1El.insertAdjacentHTML('beforeend', `
+        <div class="q-row">
+          <b>Câu ${i + 1}</b>
+          <div class="opts">
+            ${['A','B','C','D'].map(k =>
+              `<label class="opt"><input type="radio" name="p1_${i}" value="${k}"><span>${k}</span></label>`
+            ).join('')}
+          </div>
+        </div>`);
+    }
+
+    const p2El = document.getElementById('p2Container');
+    for (let i = 0; i < 4; i++) {
+      p2El.insertAdjacentHTML('beforeend', `
+        <div class="p2-card">
+          <div class="p2-title">Câu ${i + 1}</div>
+          ${['a','b','c','d'].map(k => `
+            <div class="q-row" style="padding:4px 0">
+              <span>Ý ${k})</span>
+              <div class="opts">
+                <label class="opt"><input type="radio" name="p2_${i}_${k}" value="Đ"><span>Đúng</span></label>
+                <label class="opt"><input type="radio" name="p2_${i}_${k}" value="S"><span>Sai</span></label>
+              </div>
+            </div>`).join('')}
+        </div>`);
+    }
+
+    const p3El = document.getElementById('p3Container');
+    for (let i = 0; i < 6; i++) {
+      p3El.insertAdjacentHTML('beforeend', `
+        <div class="q-row">
+          <b>Câu ${i + 1}</b>
+          <input class="sa-input" id="p3_${i}" type="text" placeholder="VD: 3,28" />
+        </div>`);
+    }
+
+    function collectAnswers() {
+      const p1 = Array.from({ length: 12 }, (_, i) => {
+        const el = document.querySelector(`input[name="p1_${i}"]:checked`);
+        return el ? el.value : '';
+      });
+      const p2 = Array.from({ length: 4 }, (_, i) => ['a','b','c','d'].map(k => {
+        const el = document.querySelector(`input[name="p2_${i}_${k}"]:checked`);
+        return el ? el.value : '';
+      }));
+      const p3 = Array.from({ length: 6 }, (_, i) => document.getElementById(`p3_${i}`).value.trim());
+      return { p1, p2, p3 };
+    }
+
+    function restoreAnswers(ans) {
+      if (!ans) return;
+      (ans.p1 || []).forEach((v, i) => {
+        if (!v) return;
+        const el = document.querySelector(`input[name="p1_${i}"][value="${v}"]`);
+        if (el) el.checked = true;
+      });
+      (ans.p2 || []).forEach((arr, i) => (arr || []).forEach((v, j) => {
+        if (!v) return;
+        const k = ['a','b','c','d'][j];
+        const el = document.querySelector(`input[name="p2_${i}_${k}"][value="${v}"]`);
+        if (el) el.checked = true;
+      }));
+      (ans.p3 || []).forEach((v, i) => { document.getElementById(`p3_${i}`).value = v || ''; });
+    }
+
+    function saveState() {
+      if (!state) return;
+      state.answers = collectAnswers();
+      state.tabSwitches = tabSwitches;
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    }
+
+    document.querySelector('.sheet-pane').addEventListener('change', saveState);
+    document.querySelector('.sheet-pane').addEventListener('input', saveState);
+    document.addEventListener('visibilitychange', () => {
+      if (state && document.hidden) { tabSwitches++; saveState(); }
+    });
+
+    function showExam() {
+      document.getElementById('introScreen').classList.add('hidden');
+      document.getElementById('examScreen').classList.remove('hidden');
+      document.getElementById('pdfFrame').src = PDF_URL;
+      document.getElementById('studentTag').textContent = `${state.studentName} (${state.studentClass})`;
+      restoreAnswers(state.answers);
+      tick();
+      timerHandle = setInterval(tick, 1000);
+    }
+
+    function tick() {
+      const rem = Math.max(0, Math.floor((state.endTime - Date.now()) / 1000));
+      const m = String(Math.floor(rem / 60)).padStart(2, '0');
+      const s = String(rem % 60).padStart(2, '0');
+      const el = document.getElementById('timer');
+      el.textContent = `${m}:${s}`;
+      el.classList.toggle('low', rem <= 300);
+      if (rem === 0) submitExam(true);
+    }
+
+    document.getElementById('startBtn').addEventListener('click', () => {
+      const studentName = document.getElementById('inName').value.trim();
+      const studentClass = document.getElementById('inClass').value.trim();
+      const studentId = document.getElementById('inId').value.trim();
+      if (!studentName || !studentClass || !studentId) {
+        document.getElementById('introErr').textContent = 'Vui lòng điền đầy đủ Họ tên, Lớp và Mã HS / Email / SĐT.';
+        return;
+      }
+      const now = Date.now();
+      state = {
+        studentName, studentClass, studentId,
+        startTime: now, endTime: now + DURATION_MINUTES * 60 * 1000,
+        tabSwitches: 0, answers: null
+      };
+      saveState();
+      showExam();
+    });
+
+    async function submitExam(isAuto = false) {
+      if (!isAuto && !confirm('Bạn chắc chắn muốn nộp bài?')) return;
+      const btn = document.getElementById('submitBtn');
+      const errEl = document.getElementById('submitErr');
+      btn.disabled = true;
+      btn.textContent = 'Đang chấm và nộp bài...';
+      errEl.textContent = '';
+
+      const ans = collectAnswers();
+      const payload = {
+        studentName: state.studentName,
+        studentClass: state.studentClass,
+        studentId: state.studentId,
+        elapsedSec: Math.round((Date.now() - state.startTime) / 1000),
+        tabSwitches,
+        ...ans
+      };
+
+      try {
+        // Dùng text/plain để tránh lỗi CORS preflight với Apps Script
+        const resp = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const res = await resp.json();
+        if (!res.ok) throw new Error(res.error || 'Nộp bài thất bại.');
+
+        clearInterval(timerHandle);
+        localStorage.removeItem(STORE_KEY);
+        state = null;
+        document.getElementById('examScreen').classList.add('hidden');
+        document.getElementById('resultScreen').classList.remove('hidden');
+
+        if (res.showScore) {
+          document.getElementById('scoreArea').classList.remove('hidden');
+          document.getElementById('resTotal').textContent = `${res.total} / 10`;
+          document.getElementById('resP1').textContent = `${res.p1} / 3`;
+          document.getElementById('resP2').textContent = `${res.p2} / 4`;
+          document.getElementById('resP3').textContent = `${res.p3} / 3`;
+          document.getElementById('resNote').textContent = 'Kết quả đã được lưu vào bảng điểm của giáo viên.';
+        } else {
+          document.getElementById('resNote').textContent = 'Bài làm đã được ghi nhận. Giáo viên sẽ công bố điểm sau.';
+        }
+      } catch (e) {
+        errEl.textContent = 'Lỗi: ' + e.message;
+        btn.disabled = false;
+        btn.textContent = 'Nộp bài';
+      }
+    }
+
+    document.getElementById('submitBtn').addEventListener('click', () => submitExam(false));
+
+    // Tự khôi phục phiên làm bài nếu học sinh lỡ F5
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (saved && saved.endTime > Date.now()) {
+        state = saved;
+        tabSwitches = saved.tabSwitches || 0;
+        showExam();
+      }
+    } catch (_) {}
+  </script>
+</body>
+</html>
