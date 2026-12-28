@@ -25,18 +25,30 @@
       width: 100%; padding: 10px 12px; border: 1px solid var(--border);
       border-radius: 8px; font-size: 15px;
     }
+    .pass-wrap { position: relative; }
+    .pass-wrap input { padding-right: 60px; }
+    .toggle-pass {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      border: none; background: transparent; color: var(--primary);
+      font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 6px;
+    }
     .btn {
       width: 100%; padding: 12px; border: none; border-radius: 8px;
       background: var(--primary); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
     }
     .btn:disabled { opacity: .6; cursor: not-allowed; }
+    .btn-ghost {
+      background: #1f2937; color: #e5e7eb; border: 1px solid #374151;
+      border-radius: 6px; padding: 5px 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
     .note { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: 12px; }
 
     /* Giao diện làm bài chia đôi màn hình */
     .topbar {
       position: sticky; top: 0; z-index: 20; height: 54px; padding: 0 16px;
-      background: #111827; color: #fff; display: flex; align-items: center; justify-content: space-between;
+      background: #111827; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
     .timer {
       font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 700;
       padding: 4px 12px; border-radius: 6px; background: #1f2937;
@@ -46,7 +58,7 @@
     .pdf-pane { display: flex; flex-direction: column; border-right: 1px solid var(--border); background: #525659; }
     .pdf-bar {
       padding: 6px 12px; background: #374151; color: #e5e7eb; font-size: 13px;
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
     .pdf-bar a { color: #93c5fd; text-decoration: none; font-weight: 600; }
     .pdf-pane iframe { flex: 1; width: 100%; border: none; background: #fff; }
@@ -77,10 +89,24 @@
     .score-grid div { background: var(--bg); padding: 10px; border-radius: 8px; font-size: 13px; }
     .score-grid b { display: block; font-size: 16px; margin-top: 2px; }
 
+    /* Màn che khi học sinh thoát toàn màn hình */
+    .fs-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(17, 24, 39, 0.96);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .fs-box {
+      max-width: 400px; width: 100%; background: #fff; padding: 26px;
+      border-radius: 12px; text-align: center;
+    }
+    .fs-box h3 { margin: 0 0 8px; font-size: 18px; color: var(--text); }
+    .fs-box p { margin: 0 0 18px; font-size: 14px; color: var(--muted); line-height: 1.5; }
+
     @media (max-width: 860px) {
       .layout { display: block; height: auto; }
       .pdf-pane { height: 55vh; border-right: none; border-bottom: 1px solid var(--border); }
       .sheet-pane { padding: 14px 14px 40px; }
+      .btn-ghost { display: none; }
     }
   </style>
 </head>
@@ -90,33 +116,42 @@
   <div id="introScreen" class="center-box">
     <h1 id="introTitle">ĐỀ KIỂM TRA TOÁN 12</h1>
     <p class="note" style="margin-top:0">Thời gian làm bài: <b id="introDuration"></b> phút · Gồm 3 phần (Trắc nghiệm, Đúng/Sai, Trả lời ngắn).</p>
-    <div class="field">
-      <label>Họ và tên</label>
-      <input id="inName" type="text" placeholder="Nguyễn Văn A" />
-    </div>
-    <div class="field">
-      <label>Lớp</label>
-      <input id="inClass" type="text" placeholder="12A1" />
-    </div>
-    <div class="field">
-      <label>Mã học sinh / Email / SĐT (dùng kiểm tra 1 lượt làm)</label>
-      <input id="inId" type="text" placeholder="VD: nguyenvana@gmail.com hoặc 0912..." />
-    </div>
-    <button class="btn" id="startBtn">Bắt đầu làm bài</button>
-    <div id="introErr" class="error-msg"></div>
+    <form id="introForm" autocomplete="off">
+      <div class="field">
+        <label for="inName">Họ và tên</label>
+        <input id="inName" type="text" placeholder="Nguyễn Văn A" required />
+      </div>
+      <div class="field">
+        <label for="inEmail">Email</label>
+        <input id="inEmail" type="email" placeholder="nguyenvana@gmail.com" required />
+      </div>
+      <div class="field">
+        <label for="inPass">Mật khẩu vào thi</label>
+        <div class="pass-wrap">
+          <input id="inPass" type="password" placeholder="Nhập mật khẩu do giáo viên cung cấp" required />
+          <button class="toggle-pass" id="togglePassBtn" type="button">Hiện</button>
+        </div>
+      </div>
+      <button class="btn" id="startBtn" type="submit">Bắt đầu làm bài</button>
+      <div id="introErr" class="error-msg"></div>
+    </form>
+    <p class="note">Khi bấm Bắt đầu, bài thi sẽ tự động chuyển sang chế độ <b>toàn màn hình</b>. Hệ thống sẽ ghi nhận số lần rời tab và thoát toàn màn hình.</p>
   </div>
 
   <!-- Màn hình 2: Làm bài -->
   <div id="examScreen" class="hidden">
     <div class="topbar">
-      <div style="font-size:14px; font-weight:600" id="studentTag"></div>
-      <div class="timer" id="timer">90:00</div>
+      <div style="font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" id="studentTag"></div>
+      <div class="topbar-right">
+        <button class="btn-ghost" id="reenterFsBtn" type="button">⛶ Toàn màn hình</button>
+        <div class="timer" id="timer">90:00</div>
+      </div>
     </div>
     <div class="layout">
       <div class="pdf-pane">
         <div class="pdf-bar">
           <span>Đề thi gốc (PDF)</span>
-          <a id="pdfOpenLink" href="./de.pdf" target="_blank" rel="noopener">Mở PDF tab mới ↗</a>
+          <a id="pdfOpenLink" href="#" target="_blank" rel="noopener" title="Lưu ý: mở tab mới sẽ được ghi nhận là rời tab">Mở PDF tab mới ↗</a>
         </div>
         <iframe id="pdfFrame"></iframe>
       </div>
@@ -131,9 +166,18 @@
         <p class="note" style="margin:0 0 8px">Chỉ điền số, không ghi đơn vị. Số thập phân dùng dấu phẩy hoặc dấu chấm đều được.</p>
         <div id="p3Container"></div>
 
-        <button class="btn" id="submitBtn" style="margin-top:20px">Nộp bài</button>
+        <button class="btn" id="submitBtn" type="button" style="margin-top:20px">Nộp bài</button>
         <div id="submitErr" class="error-msg"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- Lớp che khi thoát toàn màn hình -->
+  <div id="fsOverlay" class="fs-overlay hidden">
+    <div class="fs-box">
+      <h3 id="fsOverlayTitle">Bạn đã thoát chế độ toàn màn hình</h3>
+      <p id="fsOverlayMsg">Vui lòng quay lại chế độ toàn màn hình để tiếp tục làm bài.</p>
+      <button class="btn" id="fsResumeBtn" type="button">Quay lại toàn màn hình</button>
     </div>
   </div>
 
@@ -152,21 +196,106 @@
   </div>
 
   <script>
-    // ====== CHỈ CẦN SỬA 4 DÒNG NÀY CHO MỖI ĐỀ MỚI ======
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx13PJcxwepo3ftvZft_rrYCCfqomKKkdUJjVJaLu6MYBiMKhnFbvplBFOTuN7gyY9Wzw/exec';
-    const PDF_URL = './de2.pdf';
+    // ====== CHỈ CẦN SỬA 3 DÒNG NÀY CHO MỖI ĐỀ MỚI ======
+    const SCRIPT_URL = 'DAN_LINK_WEB_APP_CUA_BAN_VAO_DAY';
     const DURATION_MINUTES = 90;
     const EXAM_TITLE = 'ĐỀ KIỂM TRA TOÁN 12';
+    // (Mật khẩu & đường dẫn PDF nằm ẩn ở Code.gs bên Apps Script)
     // ====================================================
 
-    const STORE_KEY = 'exam_state_' + EXAM_TITLE;
+    const STORE_KEY = 'exam_v2_' + EXAM_TITLE;
     let state = null;
     let timerHandle = null;
     let tabSwitches = 0;
+    let fullscreenExits = 0;
+    let hasEnteredFullscreen = false;
+    let intentionalExit = false;
+    let isSubmitting = false;
 
     document.getElementById('introTitle').textContent = EXAM_TITLE;
     document.getElementById('introDuration').textContent = DURATION_MINUTES;
-    document.getElementById('pdfOpenLink').href = PDF_URL;
+
+    // Nút Hiện / Ẩn mật khẩu
+    const passInput = document.getElementById('inPass');
+    const togglePassBtn = document.getElementById('togglePassBtn');
+    togglePassBtn.addEventListener('click', () => {
+      const hidden = passInput.type === 'password';
+      passInput.type = hidden ? 'text' : 'password';
+      togglePassBtn.textContent = hidden ? 'Ẩn' : 'Hiện';
+    });
+
+    // Hỗ trợ Fullscreen API
+    function fullscreenSupported() {
+      const el = document.documentElement;
+      return !!(el.requestFullscreen || el.webkitRequestFullscreen);
+    }
+
+    function isFullscreen() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function enterFullscreenSafe() {
+      const el = document.documentElement;
+      try {
+        const res = el.requestFullscreen
+          ? el.requestFullscreen()
+          : (el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null);
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      } catch (_) {}
+    }
+
+    function exitFullscreenSafe() {
+      try {
+        const res = (document.fullscreenElement && document.exitFullscreen)
+          ? document.exitFullscreen()
+          : ((document.webkitFullscreenElement && document.webkitExitFullscreen)
+              ? document.webkitExitFullscreen()
+              : null);
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      } catch (_) {}
+    }
+
+    function showFsOverlay(title, msg) {
+      document.getElementById('fsOverlayTitle').textContent = title;
+      document.getElementById('fsOverlayMsg').textContent = msg;
+      document.getElementById('fsOverlay').classList.remove('hidden');
+    }
+
+    function hideFsOverlay() {
+      document.getElementById('fsOverlay').classList.add('hidden');
+    }
+
+    function handleFullscreenChange() {
+      if (!state || intentionalExit) return;
+      if (isFullscreen()) {
+        hasEnteredFullscreen = true;
+        hideFsOverlay();
+      } else if (hasEnteredFullscreen) {
+        fullscreenExits++;
+        saveState();
+        showFsOverlay(
+          'Bạn đã thoát chế độ toàn màn hình',
+          `Vui lòng quay lại chế độ toàn màn hình để tiếp tục làm bài. (Đã ghi nhận thoát: ${fullscreenExits} lần)`
+        );
+      }
+    }
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+
+    document.getElementById('fsResumeBtn').addEventListener('click', () => {
+      if (!fullscreenSupported()) {
+        hideFsOverlay();
+        return;
+      }
+      enterFullscreenSafe();
+      hideFsOverlay();
+    });
+
+    document.getElementById('reenterFsBtn').addEventListener('click', () => {
+      if (isFullscreen()) exitFullscreenSafe();
+      else enterFullscreenSafe();
+    });
 
     // Dựng phiếu trả lời Phần I, II, III
     const p1El = document.getElementById('p1Container');
@@ -240,6 +369,7 @@
       if (!state) return;
       state.answers = collectAnswers();
       state.tabSwitches = tabSwitches;
+      state.fullscreenExits = fullscreenExits;
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
     }
 
@@ -249,12 +379,24 @@
       if (state && document.hidden) { tabSwitches++; saveState(); }
     });
 
-    function showExam() {
+    function showExam(isRestore = false) {
       document.getElementById('introScreen').classList.add('hidden');
       document.getElementById('examScreen').classList.remove('hidden');
-      document.getElementById('pdfFrame').src = PDF_URL;
-      document.getElementById('studentTag').textContent = `${state.studentName} (${state.studentClass})`;
+      document.getElementById('pdfFrame').src = state.pdfUrl;
+      document.getElementById('pdfOpenLink').href = state.pdfUrl.replace('/preview', '/view');
+      document.getElementById('studentTag').textContent = `${state.studentName} (${state.studentEmail})`;
       restoreAnswers(state.answers);
+
+      if (isFullscreen()) {
+        hasEnteredFullscreen = true;
+        hideFsOverlay();
+      } else if (isRestore && fullscreenSupported()) {
+        showFsOverlay(
+          'Tiếp tục làm bài',
+          'Trang vừa được tải lại. Bấm nút bên dưới để tiếp tục ở chế độ toàn màn hình.'
+        );
+      }
+
       tick();
       timerHandle = setInterval(tick, 1000);
     }
@@ -269,26 +411,77 @@
       if (rem === 0) submitExam(true);
     }
 
-    document.getElementById('startBtn').addEventListener('click', () => {
+    // Xử lý đăng nhập + kiểm tra mật khẩu từ Apps Script + vào toàn màn hình
+    document.getElementById('introForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
       const studentName = document.getElementById('inName').value.trim();
-      const studentClass = document.getElementById('inClass').value.trim();
-      const studentId = document.getElementById('inId').value.trim();
-      if (!studentName || !studentClass || !studentId) {
-        document.getElementById('introErr').textContent = 'Vui lòng điền đầy đủ Họ tên, Lớp và Mã HS / Email / SĐT.';
+      const studentEmail = document.getElementById('inEmail').value.trim().toLowerCase();
+      const password = document.getElementById('inPass').value;
+      const errEl = document.getElementById('introErr');
+      const btn = document.getElementById('startBtn');
+
+      errEl.textContent = '';
+      if (!studentName || !studentEmail || !password) {
+        errEl.textContent = 'Vui lòng điền đầy đủ Họ tên, Email và Mật khẩu.';
         return;
       }
-      const now = Date.now();
-      state = {
-        studentName, studentClass, studentId,
-        startTime: now, endTime: now + DURATION_MINUTES * 60 * 1000,
-        tabSwitches: 0, answers: null
-      };
-      saveState();
-      showExam();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(studentEmail)) {
+        errEl.textContent = 'Email chưa đúng định dạng (VD: ten@gmail.com).';
+        return;
+      }
+
+      // Kích hoạt fullscreen ngay trong lượt bấm nút để trình duyệt không chặn
+      intentionalExit = false;
+      enterFullscreenSafe();
+
+      btn.disabled = true;
+      btn.textContent = 'Đang kiểm tra mật khẩu...';
+
+      try {
+        const resp = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'verify',
+            studentName,
+            studentEmail,
+            password
+          })
+        });
+        const res = await resp.json();
+        if (!res.ok) throw new Error(res.error || 'Không thể bắt đầu bài thi.');
+
+        const dur = Number(res.durationMinutes || DURATION_MINUTES);
+        const now = Date.now();
+        tabSwitches = 0;
+        fullscreenExits = 0;
+        state = {
+          studentName,
+          studentEmail,
+          password,
+          pdfUrl: res.pdfUrl,
+          startTime: now,
+          endTime: now + dur * 60 * 1000,
+          tabSwitches: 0,
+          fullscreenExits: 0,
+          answers: null
+        };
+        saveState();
+        showExam(false);
+      } catch (err) {
+        exitFullscreenSafe();
+        errEl.textContent = err.message || 'Lỗi kết nối máy chủ.';
+        btn.disabled = false;
+        btn.textContent = 'Bắt đầu làm bài';
+      }
     });
 
     async function submitExam(isAuto = false) {
+      if (isSubmitting || !state) return;
       if (!isAuto && !confirm('Bạn chắc chắn muốn nộp bài?')) return;
+
+      isSubmitting = true;
       const btn = document.getElementById('submitBtn');
       const errEl = document.getElementById('submitErr');
       btn.disabled = true;
@@ -297,16 +490,17 @@
 
       const ans = collectAnswers();
       const payload = {
+        action: 'submit',
         studentName: state.studentName,
-        studentClass: state.studentClass,
-        studentId: state.studentId,
+        studentEmail: state.studentEmail,
+        password: state.password,
         elapsedSec: Math.round((Date.now() - state.startTime) / 1000),
         tabSwitches,
+        fullscreenExits,
         ...ans
       };
 
       try {
-        // Dùng text/plain để tránh lỗi CORS preflight với Apps Script
         const resp = await fetch(SCRIPT_URL, {
           method: 'POST',
           redirect: 'follow',
@@ -316,9 +510,13 @@
         const res = await resp.json();
         if (!res.ok) throw new Error(res.error || 'Nộp bài thất bại.');
 
+        intentionalExit = true;
         clearInterval(timerHandle);
         localStorage.removeItem(STORE_KEY);
         state = null;
+        hideFsOverlay();
+        exitFullscreenSafe();
+
         document.getElementById('examScreen').classList.add('hidden');
         document.getElementById('resultScreen').classList.remove('hidden');
 
@@ -332,10 +530,12 @@
         } else {
           document.getElementById('resNote').textContent = 'Bài làm đã được ghi nhận. Giáo viên sẽ công bố điểm sau.';
         }
-      } catch (e) {
-        errEl.textContent = 'Lỗi: ' + e.message;
+      } catch (err) {
+        errEl.textContent = 'Lỗi: ' + err.message;
         btn.disabled = false;
         btn.textContent = 'Nộp bài';
+      } finally {
+        isSubmitting = false;
       }
     }
 
@@ -347,7 +547,8 @@
       if (saved && saved.endTime > Date.now()) {
         state = saved;
         tabSwitches = saved.tabSwitches || 0;
-        showExam();
+        fullscreenExits = saved.fullscreenExits || 0;
+        showExam(true);
       }
     } catch (_) {}
   </script>
